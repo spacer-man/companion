@@ -32,6 +32,7 @@ class SummaryPlanner:
             for session_id, checkpoint in self._data.items():
                 if checkpoint + self._inactivity_timeout < now:
                     asyncio.create_task(self._summarizer.make_summary(session_id))
+                    self._data.pop(session_id)
             await asyncio.sleep(self._check_timeout)
 
     async def update_last_conversation_time(self, session_id: str) -> None:
