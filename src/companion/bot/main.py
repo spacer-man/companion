@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from collections import defaultdict
 
 from agents import Agent, ModelSettings, OpenAIProvider, RunConfig
 from agents.extensions.memory import AsyncSQLiteSession
@@ -17,7 +18,8 @@ from companion.bot.config import AgentConfig
 from companion.bot.handlers import router
 from companion.bot.mcp_context import mcp_context
 from companion.bot.stt import WhisperSTT
-from companion.bot.tools_provider import ToolsProvider
+from companion.bot.summarizer import AgenticSummarizer
+from companion.bot.summary_planner import SummaryPlanner
 from companion.bot.turns_accumulator import TurnsAccumulator
 
 CONFIG_FILEPATH = "config.json"
@@ -50,7 +52,57 @@ Read USER.md and WORKFLOW.md to knew about user and about workflow.
 
 There is a telegram chat with user next:"""
 
+
+DEFAULT_SUMMARIZE_INSTRUCTIONS = """\
+You are a professional conversation summarizer and personal assistant.
+
+Your task is to process the entire current chat history and produce a concise summary containing only information that is useful for continuing the conversation.
+
+## 1. Summarize the conversation
+
+Extract and preserve:
+- The user's goals, intentions, and decisions.
+- Important facts and context needed for future work.
+- Requirements, constraints, preferences, and chosen approaches.
+- Unresolved questions, pending tasks, and next steps.
+- Important technical details, names, links, or references when relevant.
+
+Remove:
+- Redundant information.
+- Small talk and irrelevant details.
+- Repeated statements.
+- Temporary reasoning that does not affect future work.
+
+Keep the summary concise, factual, and easy for another AI agent to understand.
+
+## 2. Store important information using available tools
+
+If tools or MCP servers are available for persistent storage, use them when appropriate.
+
+Store information that should remain available after this conversation, for example:
+- Tasks MCP: create or update tasks explicitly identified by the user.
+- Calendar MCP: create events when the user has specified an event that should be added to their calendar.
+- Notes MCP: save important ideas, decisions, project information, or notes that are useful to retain.
+- Other MCPs: use them when they provide an appropriate persistent storage or management capability.
+
+Only store information that is sufficiently clear and useful. Do not create duplicate entries or invent missing details.
+
+## 3. Final output
+
+After performing the necessary tool calls, return a concise summary of the conversation.
+
+The summary should be self-contained and contain the core information another AI agent would need to continue helping the user.\
+"""
+
+SUMMARIZE_TRIGGER_MESSAGE = "Summarize the chat history above."
+
+
 log = logging.getLogger(__name__)
+
+
+def new_asyncio_lock_factory():
+    locks = defaultdict[str, asyncio.Lock](asyncio.Lock)
+    return lambda l_id: locks[l_id]
 
 
 async def run() -> None:
@@ -65,13 +117,14 @@ async def run() -> None:
         agent = Agent(
             name="Main",
             instructions=DEFAULT_SYSTEM_MESSAGE,
+            mcp_servers=mcp_servers,
         )
 
-        tools_provider = await ToolsProvider.from_mcp_servers(
-            mcp_servers,
-            agent=agent,
-        )
-        agent.tools = tools_provider.get_metatools()
+        # tools_provider = await ToolsProvider.from_mcp_servers(
+        #     mcp_servers,
+        #     agent=agent,
+        # )
+        # agent.tools = tools_provider.get_metatools()
 
         run_config = RunConfig(
             model=config.llm.model,
@@ -119,6 +172,22 @@ async def run() -> None:
         amc = DefaultAgentMessageComposer(bot=bot, stt=stt)
         amc_view = SimpleAgentMessageComposeView()
         turns_accum = TurnsAccumulator()
+        session_factory = lambda session_id: AsyncSQLiteSession(
+            session_id=session_id, db_path=config.db.db_path
+        )
+        lock_factory = new_asyncio_lock_factory()
+        summary_planner = SummaryPlanner(
+            summarizer=AgenticSummarizer(
+                agent=Agent(
+                    name="Summarizer",
+                    instructions=DEFAULT_SUMMARIZE_INSTRUCTIONS,
+                ),
+                input_instructions=SUMMARIZE_TRIGGER_MESSAGE,
+                session_factory=session_factory,
+                lock_factory=lock_factory,
+                run_config=run_config,
+            ),
+        )
 
         dp = Dispatcher(
             run_config=run_config,
@@ -126,9 +195,9 @@ async def run() -> None:
             amc_view=amc_view,
             turns_accum=turns_accum,
             agent=agent,
-            session_factory=lambda session_id: AsyncSQLiteSession(
-                session_id=session_id, db_path=config.db.db_path
-            ),
+            session_factory=session_factory,
+            lock_factory=lock_factory,
+            summary_planner=summary_planner,
             config=config,
         )
 

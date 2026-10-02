@@ -9,6 +9,9 @@ from typing import ParamSpec, Self, TypeVar
 from aiogram import Bot
 from aiogram.types import CallbackQuery
 from aiogram.types import Message as AiogramMessage
+from companion_core.types import Message
+from openai.types.responses import ResponseInputImageParam, ResponseInputTextParam
+from openai.types.responses.response_input_item_param import Message as OpenAIMessage
 
 P = ParamSpec("P")
 R = TypeVar("R")
@@ -194,3 +197,29 @@ def escape(text: str, chars: str, escape_char: str = "\\") -> str:
     for char in set(chars):
         escaped.replace(char, escape_char + char)
     return escaped
+
+
+def core_to_openai_message_convert(message: Message) -> OpenAIMessage:
+    content = []
+    if message.content:
+        content.append(
+            ResponseInputTextParam(
+                text=message.content or "",
+                type="input_text",
+            )
+        )
+    if message.images:
+        content.extend(
+            [
+                ResponseInputImageParam(
+                    image_url=img,
+                    detail="auto",
+                    type="input_image",
+                )
+                for img in message.images
+            ]
+        )
+    return OpenAIMessage(
+        content=content,
+        role="user",
+    )

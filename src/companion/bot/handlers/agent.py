@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from collections.abc import Callable
 
@@ -19,6 +20,7 @@ router = Router()
 async def handler(
     message: AiogramMessage,
     session_factory: Callable[[str], SessionABC],
+    lock_factory: Callable[[str], asyncio.Lock],
     amc: AgentMessageComposerABC,
     amc_view: AgentMessageComposeView,
     agent: Agent,
@@ -41,4 +43,5 @@ async def handler(
     )
 
     answer_view = TelegramifyRichAgentAnswerView.from_message(message)
-    await answer_view.stream_answer(stream)
+    async with lock_factory(session_id):
+        await answer_view.stream_answer(stream)
