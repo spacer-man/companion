@@ -11,13 +11,13 @@ class ToolCallError(Exception):
 class Message(BaseModel):
     role: str = Field(frozen=True)
     content: str | None
+    images: list[str] | None = None
 
     model_config = ConfigDict(extra="allow")
 
 
 class UserMessage(Message):
     role: Literal["user"] = Field("user", init=False, frozen=True)
-    images: list[str] | None = None
     """Images decoded to base64."""
 
     model_config = ConfigDict(extra="ignore")
@@ -31,7 +31,6 @@ class SystemMessage(Message):
 
 class AiMessage(Message):
     role: Literal["assistant"] = Field("assistant", init=False, frozen=True)
-    images: list[str] | None = None
     reasoning: str | None = None
     tool_calls: list[ToolCall] | None = None
 
