@@ -29,12 +29,13 @@ class SimpleTurnComposer(TurnComposerABC):
     ) -> Message:
         turn_content = "\n\n".join(m.content for m in messages if m.content)
 
+        images = []
+        for m in messages:
+            if imgs := m.images:
+                images.extend(imgs)
+
         return Message(
             role=role,
             content=turn_content,
-            images=[
-                getattr(m, "images", None)
-                for m in messages
-                if getattr(m, "images", None)
-            ],
+            images=images,
         )
