@@ -37,11 +37,11 @@ async def process_user_account_message(
 
     input_message = await amc.compose(role="user", message=message)
 
-    if (
-        not (msg_text := message.text or message.caption)
-        or not msg_text.startswith(config.telegram.call_agent_prefix)
-        or not message.from_user
-        or message.from_user.id not in config.telegram.owner_ids
+    if not (
+        (msg_text := message.text or message.caption)
+        and msg_text.startswith(config.telegram.call_agent_prefix)
+        and message.from_user
+        and message.from_user.id in config.telegram.owner_ids
     ):
         async with lock_factory(session_id):
             await session.add_items([core_to_openai_message_convert(input_message)])
