@@ -61,12 +61,23 @@ class PersonalChatConfig(BaseModel):
     send_audio_transcribtion: bool = True
 
 
+class SummarizationConfig(BaseModel):
+    chat_inactivity_timeout: float | None = None
+
+
+class PrivateChatsConfig(BaseModel):
+    summarization: SummarizationConfig = Field(
+        default_factory=SummarizationConfig,
+    )
+
+
 class TelegramConfig(BaseModel):
     call_agent_prefix: str = "/ai"
     owner_ids: list[Secret[int]]
     bot_token: SecretStr
     bot_proxy_url: SecretStr | None = None
     personal: PersonalChatConfig = Field(default_factory=PersonalChatConfig)
+    private_chats: PrivateChatsConfig = Field(default_factory=PrivateChatsConfig)
 
     def get_open_owner_ids(self) -> list[int]:
         return [o_id.get_secret_value() for o_id in self.owner_ids]

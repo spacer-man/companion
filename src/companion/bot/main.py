@@ -187,6 +187,7 @@ async def run() -> None:
                 lock_factory=lock_factory,
                 run_config=run_config,
             ),
+            inactivity_timeout=config.telegram.private_chats.summarization.chat_inactivity_timeout,
         )
 
         dp = Dispatcher(
