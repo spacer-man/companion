@@ -1,9 +1,12 @@
 import asyncio
+import logging
 import time
 from typing import Protocol
 
 DEFAULT_INACTIVITY_TIMEOUT = 60.0 * 60.0
 DEFAULT_CHECK_TIMEOUT = 1.0
+
+log = logging.getLogger(__name__)
 
 
 class Summarizer(Protocol):
@@ -31,6 +34,7 @@ class SummaryPlanner:
             now = time.monotonic()
             for session_id, checkpoint in self._data.items():
                 if checkpoint + self._inactivity_timeout < now:
+                    log.info("Create task to make summary for session `%s`", session_id)
                     asyncio.create_task(self._summarizer.make_summary(session_id))
                     self._data.pop(session_id)
             await asyncio.sleep(self._check_timeout)
