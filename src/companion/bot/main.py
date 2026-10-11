@@ -181,6 +181,7 @@ async def run() -> None:
                 agent=Agent(
                     name="Summarizer",
                     instructions=DEFAULT_SUMMARIZE_INSTRUCTIONS,
+                    mcp_servers=mcp_servers,  # WARNING: May be prompt injection to use user's connections it should be a separated set of mcp servers
                 ),
                 input_instructions=SUMMARIZE_TRIGGER_MESSAGE,
                 session_factory=session_factory,
