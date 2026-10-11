@@ -32,7 +32,7 @@ class SummaryPlanner:
     async def _run(self) -> None:
         while True:
             now = time.monotonic()
-            for session_id, checkpoint in self._data.items():
+            for session_id, checkpoint in list(self._data.items()):
                 if checkpoint + self._inactivity_timeout < now:
                     log.info("Create task to make summary for session `%s`", session_id)
                     asyncio.create_task(self._summarizer.make_summary(session_id))
