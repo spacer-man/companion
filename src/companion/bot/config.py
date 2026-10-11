@@ -68,6 +68,9 @@ class TelegramConfig(BaseModel):
     bot_proxy_url: SecretStr | None = None
     personal: PersonalChatConfig = Field(default_factory=PersonalChatConfig)
 
+    def get_open_owner_ids(self) -> list[int]:
+        return [o_id.get_secret_value() for o_id in self.owner_ids]
+
 
 # =====================================================
 # =                     Database                      =
