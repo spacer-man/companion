@@ -226,6 +226,7 @@ async def run() -> None:
 
         dp.include_router(router)
 
+        await summary_planner.start()
         await dp.start_polling(bot)
 
 
