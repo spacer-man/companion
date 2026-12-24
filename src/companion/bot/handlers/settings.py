@@ -1,6 +1,8 @@
 import asyncio
 import logging
+from collections.abc import Callable
 
+from agents import SessionABC
 from aiogram import Router
 from aiogram.filters import Command
 from aiogram.types import (
@@ -55,3 +57,15 @@ async def set_think_level(message: Message, config: AgentConfig) -> None:
     alert = await message.answer(text=f"The think level was setted to '{level}'")
     await asyncio.sleep(3)
     await alert.delete()
+
+
+@router.message(Command(commands=["new", "clear"]))
+async def clear_conversation_history(
+    message: Message,
+    session_factory: Callable[[str], SessionABC],
+) -> None:
+    session_id = str(message.chat.id)
+
+    await session_factory(session_id).clear_session()
+
+    await message.answer("♻️ Conversation history is clean now")

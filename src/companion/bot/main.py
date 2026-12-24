@@ -136,6 +136,10 @@ async def run() -> None:
             await bot.set_my_commands(
                 commands=[
                     BotCommand(
+                        command="/new",
+                        description="Clean conversation history. (alias: `/clean`)",
+                    ),
+                    BotCommand(
                         command="/think",
                         description="Set/get current think level.",
                     ),
