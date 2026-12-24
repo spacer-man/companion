@@ -6,6 +6,6 @@ from .user_account import router as user_account_router
 
 router = Router()
 
-router.include_routers(agent_router, settings_router, user_account_router)
+router.include_routers(settings_router, agent_router, user_account_router)
 
 __all__ = ["router"]
